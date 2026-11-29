@@ -9,23 +9,24 @@ dotenv.config();
 
 const app = express();
 
-/* =========================
+/* =====================================================
    MIDDLEWARE
-========================= */
+===================================================== */
 
 app.use(
   cors({
     origin: "*",
     methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
 app.use(express.json());
 
 
-/* =========================
-   DATABASE
-========================= */
+/* =====================================================
+   MONGODB CONNECTION
+===================================================== */
 
 mongoose
   .connect(process.env.MONGO_URI)
@@ -37,9 +38,9 @@ mongoose
   });
 
 
-/* =========================
+/* =====================================================
    USER MODEL
-========================= */
+===================================================== */
 
 const userSchema = new mongoose.Schema(
   {
@@ -70,9 +71,9 @@ const userSchema = new mongoose.Schema(
 const User = mongoose.model("User", userSchema);
 
 
-/* =========================
+/* =====================================================
    FEEDBACK MODEL
-========================= */
+===================================================== */
 
 const feedbackSchema = new mongoose.Schema(
   {
@@ -102,9 +103,9 @@ const feedbackSchema = new mongoose.Schema(
 const Feedback = mongoose.model("Feedback", feedbackSchema);
 
 
-/* =========================
-   REGISTRATION MODEL
-========================= */
+/* =====================================================
+   HACKATHON REGISTRATION MODEL
+===================================================== */
 
 const registrationSchema = new mongoose.Schema(
   {
@@ -117,6 +118,7 @@ const registrationSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
+      lowercase: true,
       trim: true,
     },
 
@@ -153,9 +155,9 @@ const Registration = mongoose.model(
 );
 
 
-/* =========================
+/* =====================================================
    HOME / HEALTH CHECK
-========================= */
+===================================================== */
 
 app.get("/", (req, res) => {
   res.json({
@@ -165,9 +167,9 @@ app.get("/", (req, res) => {
 });
 
 
-/* =========================
+/* =====================================================
    SIGNUP
-========================= */
+===================================================== */
 
 app.post("/api/signup", async (req, res) => {
   try {
@@ -216,9 +218,9 @@ app.post("/api/signup", async (req, res) => {
 });
 
 
-/* =========================
+/* =====================================================
    LOGIN
-========================= */
+===================================================== */
 
 app.post("/api/login", async (req, res) => {
   try {
@@ -255,6 +257,7 @@ app.post("/api/login", async (req, res) => {
       {
         userId: user._id,
         email: user.email,
+        role: "user",
       },
       process.env.JWT_SECRET,
       {
@@ -265,7 +268,6 @@ app.post("/api/login", async (req, res) => {
     res.json({
       success: true,
       message: "Login successful",
-
       token,
 
       user: {
@@ -284,9 +286,9 @@ app.post("/api/login", async (req, res) => {
 });
 
 
-/* =========================
+/* =====================================================
    FEEDBACK
-========================= */
+===================================================== */
 
 app.post("/api/feedback", async (req, res) => {
   try {
@@ -318,9 +320,9 @@ app.post("/api/feedback", async (req, res) => {
 });
 
 
-/* =========================
+/* =====================================================
    HACKATHON REGISTRATION
-========================= */
+===================================================== */
 
 app.post("/api/register", async (req, res) => {
   try {
@@ -341,7 +343,9 @@ app.post("/api/register", async (req, res) => {
     }
 
     const existingRegistration =
-      await Registration.findOne({ email });
+      await Registration.findOne({
+        email: email.toLowerCase(),
+      });
 
     if (existingRegistration) {
       return res.status(400).json({
@@ -351,7 +355,7 @@ app.post("/api/register", async (req, res) => {
 
     const registration = await Registration.create({
       name,
-      email,
+      email: email.toLowerCase(),
       phone,
       college,
       branch,
@@ -373,58 +377,226 @@ app.post("/api/register", async (req, res) => {
 });
 
 
-/* =========================
-   GET ALL REGISTRATIONS
-========================= */
+/* =====================================================
+   ADMIN AUTH MIDDLEWARE
+===================================================== */
 
-app.get("/api/registrations", async (req, res) => {
+const adminAuth = (req, res, next) => {
   try {
-    const registrations = await Registration.find().sort({
-      createdAt: -1,
-    });
+    const authHeader = req.headers.authorization;
 
-    res.json({
-      success: true,
-      count: registrations.length,
-      registrations,
-    });
+    if (
+      !authHeader ||
+      !authHeader.startsWith("Bearer ")
+    ) {
+      return res.status(401).json({
+        message: "Admin authentication required",
+      });
+    }
+
+    const token = authHeader.split(" ")[1];
+
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
+
+    if (decoded.role !== "admin") {
+      return res.status(403).json({
+        message: "Admin access denied",
+      });
+    }
+
+    req.admin = decoded;
+
+    next();
   } catch (error) {
-    res.status(500).json({
-      message: "Could not fetch registrations",
+    return res.status(401).json({
+      message: "Invalid or expired admin token",
     });
   }
+};
+
+
+/* =====================================================
+   ADMIN LOGIN
+===================================================== */
+
+app.post("/api/admin/login", (req, res) => {
+  const { email, password } = req.body;
+
+  if (
+    email === process.env.ADMIN_EMAIL &&
+    password === process.env.ADMIN_PASSWORD
+  ) {
+    const token = jwt.sign(
+      {
+        email,
+        role: "admin",
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "1d",
+      }
+    );
+
+    return res.json({
+      success: true,
+      message: "Admin login successful",
+      token,
+    });
+  }
+
+  return res.status(401).json({
+    message: "Invalid admin credentials",
+  });
 });
 
 
-/* =========================
-   GET ALL FEEDBACK
-========================= */
+/* =====================================================
+   ADMIN - GET REGISTRATIONS
+===================================================== */
 
-app.get("/api/feedback", async (req, res) => {
-  try {
-    const feedback = await Feedback.find().sort({
-      createdAt: -1,
-    });
+app.get(
+  "/api/admin/registrations",
+  adminAuth,
+  async (req, res) => {
+    try {
+      const registrations =
+        await Registration.find().sort({
+          createdAt: -1,
+        });
 
-    res.json({
-      success: true,
-      count: feedback.length,
-      feedback,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Could not fetch feedback",
-    });
+      res.json({
+        success: true,
+        count: registrations.length,
+        registrations,
+      });
+    } catch (error) {
+      console.error(
+        "Admin registration fetch error:",
+        error
+      );
+
+      res.status(500).json({
+        message: "Could not fetch registrations",
+      });
+    }
   }
-});
+);
 
 
-/* =========================
+/* =====================================================
+   ADMIN - GET FEEDBACK
+===================================================== */
+
+app.get(
+  "/api/admin/feedback",
+  adminAuth,
+  async (req, res) => {
+    try {
+      const feedback =
+        await Feedback.find().sort({
+          createdAt: -1,
+        });
+
+      res.json({
+        success: true,
+        count: feedback.length,
+        feedback,
+      });
+    } catch (error) {
+      console.error(
+        "Admin feedback fetch error:",
+        error
+      );
+
+      res.status(500).json({
+        message: "Could not fetch feedback",
+      });
+    }
+  }
+);
+
+
+/* =====================================================
+   ADMIN - GET USERS
+===================================================== */
+
+app.get(
+  "/api/admin/users",
+  adminAuth,
+  async (req, res) => {
+    try {
+      const users = await User.find()
+        .select("-password")
+        .sort({
+          createdAt: -1,
+        });
+
+      res.json({
+        success: true,
+        count: users.length,
+        users,
+      });
+    } catch (error) {
+      console.error(
+        "Admin users fetch error:",
+        error
+      );
+
+      res.status(500).json({
+        message: "Could not fetch users",
+      });
+    }
+  }
+);
+
+
+/* =====================================================
+   ADMIN DASHBOARD STATS
+===================================================== */
+
+app.get(
+  "/api/admin/stats",
+  adminAuth,
+  async (req, res) => {
+    try {
+      const users = await User.countDocuments();
+      const registrations =
+        await Registration.countDocuments();
+      const feedback = await Feedback.countDocuments();
+
+      res.json({
+        success: true,
+        stats: {
+          users,
+          registrations,
+          feedback,
+        },
+      });
+    } catch (error) {
+      console.error(
+        "Admin stats error:",
+        error
+      );
+
+      res.status(500).json({
+        message: "Could not fetch dashboard stats",
+      });
+    }
+  }
+);
+
+
+/* =====================================================
    START SERVER
-========================= */
+===================================================== */
 
 const PORT = process.env.PORT || 10000;
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(
+    `Server running on port ${PORT}`
+  );
 });
