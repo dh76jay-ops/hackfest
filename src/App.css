@@ -1,0 +1,316 @@
+/* ==========================================================
+   Hackathon theme — visual layer only
+   Import AFTER your existing CSS (e.g. last line in index.js/main.jsx).
+   Selectors are element-based plus [class*=""] matches, so no
+   class names, IDs or JSX need to change.
+   Palette taken from the event poster: sun yellow, workshop navy, ink.
+   ========================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Public+Sans:wght@400;500;600&display=swap");
+
+:root {
+  --yellow: #ffb81c;
+  --yellow-soft: #ffd470;
+  --navy: #1d3a8a;
+  --navy-deep: #14296a;
+  --ink: #14161a;
+  --paper: #fffdf7;
+  --stone: #f1ede2;
+  --line: #14161a;
+  --muted: #4b5060;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius: 4px;
+  --border: 2px solid var(--line);
+  --hard-shadow: 4px 4px 0 var(--line);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --space-section: clamp(3.5rem, 8vw, 6.5rem);
+  --space-gutter: clamp(1.25rem, 5vw, 3rem);
+  --measure: 68ch;
+}
+
+/* ---------- Base ---------- */
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  margin-top: 0;
+}
+h1 { font-size: clamp(3.5rem, 13vw, 9rem); text-transform: uppercase; }
+h2 { font-size: clamp(2.25rem, 6vw, 4rem); text-transform: uppercase; margin-bottom: 1.25rem; }
+h3 { font-size: clamp(1.4rem, 2.6vw, 1.85rem); font-weight: 700; line-height: 1.05; }
+h4 { font-size: 1.15rem; font-weight: 700; }
+
+p { max-width: var(--measure); color: var(--muted); }
+
+a { color: var(--navy); text-underline-offset: 3px; transition: color 0.15s var(--ease); }
+a:hover { color: var(--ink); }
+
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+
+::selection { background: var(--yellow); color: var(--ink); }
+
+/* ---------- Navbar ---------- */
+nav,
+header nav,
+[class*="navbar"],
+[class*="Navbar"] {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.85rem var(--space-gutter);
+  background: var(--yellow);
+  border-bottom: var(--border);
+}
+
+nav a {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  text-decoration: none;
+  padding: 0.25rem 0;
+  background-image: linear-gradient(var(--ink), var(--ink));
+  background-size: 0 2px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.2s var(--ease);
+}
+nav a:hover { background-size: 100% 2px; color: var(--ink); }
+
+nav ul { display: flex; gap: clamp(1rem, 3vw, 2rem); list-style: none; margin: 0; padding: 0; align-items: center; flex-wrap: wrap; }
+
+/* ---------- Hero ---------- */
+[class*="hero"],
+[class*="Hero"],
+#home,
+#hero {
+  background: var(--yellow);
+  border-bottom: var(--border);
+  padding: clamp(3.5rem, 10vw, 7rem) var(--space-gutter) clamp(3rem, 8vw, 5.5rem);
+  min-height: min(80vh, 46rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+[class*="hero"] p,
+[class*="Hero"] p,
+#home p,
+#hero p {
+  color: var(--ink);
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  font-weight: 500;
+  max-width: 46ch;
+}
+
+/* Single page-load reveal for the hero heading only */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+[class*="hero"] h1, [class*="Hero"] h1, #home h1, #hero h1 { animation: rise 0.7s var(--ease) both; }
+
+/* ---------- Sections ---------- */
+section,
+[class*="section"] {
+  padding: var(--space-section) var(--space-gutter);
+}
+section:nth-of-type(even) { background: var(--stone); }
+
+/* Dark band for one anchor section so the page has rhythm */
+[class*="register"],
+[class*="Register"],
+#register,
+#registration {
+  background: var(--navy);
+  color: #fff;
+  border-block: var(--border);
+}
+#register h2, #registration h2,
+[class*="register"] h2, [class*="Register"] h2 { color: #fff; }
+#register p, #registration p,
+[class*="register"] p, [class*="Register"] p { color: rgba(255, 255, 255, 0.82); }
+
+/* ---------- Cards ---------- */
+[class*="card"],
+[class*="Card"],
+article {
+  background: #fff;
+  border: var(--border);
+  border-radius: var(--radius);
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+[class*="card"]:hover,
+[class*="Card"]:hover,
+article:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--hard-shadow);
+}
+
+/* Responsive grids without touching markup */
+[class*="grid"],
+[class*="cards"],
+[class*="team-list"],
+[class*="members"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+}
+
+/* ---------- Buttons ---------- */
+button,
+[class*="btn"],
+[class*="button"],
+input[type="submit"],
+a[role="button"] {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--yellow);
+  border: var(--border);
+  border-radius: var(--radius);
+  padding: 0.7rem 1.6rem;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--line);
+  transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease), background 0.12s;
+}
+button:hover,
+[class*="btn"]:hover,
+[class*="button"]:hover,
+input[type="submit"]:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--line);
+  color: var(--ink);
+  background: var(--yellow-soft);
+}
+button:active,
+[class*="btn"]:active,
+input[type="submit"]:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--line);
+}
+button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* Buttons sitting on the navy band */
+#register button, #registration button,
+[class*="register"] button, [class*="Register"] button {
+  box-shadow: 3px 3px 0 #000;
+}
+
+/* ---------- Forms ---------- */
+form {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 40rem;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 0.35rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.9rem;
+  transition: box-shadow 0.15s var(--ease), background 0.15s;
+}
+input::placeholder, textarea::placeholder { color: #7b8090; }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  background: #fffdf0;
+  box-shadow: 4px 4px 0 var(--yellow);
+}
+textarea { min-height: 8rem; resize: vertical; }
+input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--navy); }
+
+/* ---------- Team ---------- */
+[class*="team"] img,
+[class*="member"] img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 0.9rem;
+  filter: grayscale(0.15);
+  transition: filter 0.2s;
+}
+[class*="team"] img:hover, [class*="member"] img:hover { filter: none; }
+
+/* ---------- Feedback ---------- */
+[class*="feedback"],
+[class*="Feedback"] {
+  background: var(--paper);
+}
+blockquote {
+  margin: 0;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  border-left: 6px solid var(--yellow);
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+
+/* ---------- Footer ---------- */
+footer {
+  background: var(--ink);
+  color: rgba(255, 255, 255, 0.75);
+  padding: 2.5rem var(--space-gutter);
+  border-top: 6px solid var(--yellow);
+  font-size: 0.95rem;
+}
+footer a { color: var(--yellow); }
+footer a:hover { color: #fff; }
+footer p { color: inherit; }
+
+/* ---------- Tables / lists (schedule, prizes etc.) ---------- */
+table { width: 100%; border-collapse: collapse; border: var(--border); background: #fff; }
+th { font-family: var(--font-display); font-size: 1.1rem; text-align: left; background: var(--ink); color: #fff; padding: 0.7rem 1rem; }
+td { padding: 0.7rem 1rem; border-top: 1px solid rgba(20, 22, 26, 0.2); }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 720px) {
+  nav { flex-wrap: wrap; padding-block: 0.7rem; }
+  nav ul { gap: 0.9rem; }
+  form { max-width: 100%; }
+  button, [class*="btn"] { width: 100%; }
+  nav button, nav [class*="btn"] { width: auto; }
+  [class*="hero"], [class*="Hero"], #home, #hero { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
